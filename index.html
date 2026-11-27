@@ -580,7 +580,7 @@ window.PANEL_FIN_VIEWERS=["ignacio.fuentes@safecard.cl","pablo.abarca@safecard.c
 /* Únicos correos que ven los botones Aprobar / Rechazar en Permisos */
 window.APROBADORES_PERMISOS=["ignacio.fuentes@safecard.cl"];
 function puedeAprobarPermisos(){const e=correoSesion();return !!e&&(window.APROBADORES_PERMISOS||[]).map(x=>x.toLowerCase()).includes(e);}
-window.PANEL_EDITORES=["ignacio.fuentes@safecard.cl","nicolas.jara@safecard.cl","francisco.morales@safecard.cl","fabian.pavez@safecard.cl","pablo.abarca@safecard.cl"];
+window.PANEL_EDITORES=["ignacio.fuentes@safecard.cl","nicolas.jara@safecard.cl","francisco.morales@safecard.cl","fabian.pavez@safecard.cl","matias.silva@safecard.cl","pablo.abarca@safecard.cl"];
 /* Tarifas de valor día-hombre (HH), por rol — se aplican AUTOMÁTICAMENTE a todos
    los proyectos finalizados según sus días reales/presupuestados y la cantidad
    de personas (técnicos + jefe de cuadrilla). Cámbialas aquí una sola vez, no
@@ -592,6 +592,7 @@ window.TECNICOS=[
   {correo:"nicolas.jara@safecard.cl",     nombre:"Nicolás Jara",     patente:"VFCS-91", rol:"jefe"},
   {correo:"francisco.morales@safecard.cl", nombre:"Francisco Morales", patente:"VFCS-92", rol:"jefe"},
   {correo:"fabian.pavez@safecard.cl",     nombre:"Fabián Pávez",     patente:"VLJY12",  rol:"jefe"},
+  {correo:"matias.silva@safecard.cl",     nombre:"Matías Silva",     patente:"",        rol:"jefe"},
   {correo:"ignacio.fuentes@safecard.cl",  nombre:"Ignacio Fuentes",  patente:"",        rol:"admin"},
   {correo:"pablo.abarca@safecard.cl",     nombre:"Pablo Abarca",     patente:"",        rol:"admin"}
 ];
