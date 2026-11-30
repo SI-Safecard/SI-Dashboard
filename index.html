@@ -222,6 +222,7 @@
   @media(max-width:640px){.modal-wide .modal-grid{grid-template-columns:1fr 1fr}}
   .modal-wide .fm-row{padding:11px 18px;font-size:14px}
   .modal-grid label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted);gap:4px}
+  .modal-grid label.fm-terceros-check{justify-content:flex-end;padding-bottom:10px}
   .modal-grid input{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:15px;font-weight:600;color:var(--ink)}
   .modal-grid input:focus{outline:none;border-color:var(--or)}
   .modal-grid label:last-child{grid-column:1/-1}
@@ -543,6 +544,8 @@
       <label>Costo HH e Instalaciones $<input type="number" min="0" step="1000" id="fm_costoHH" placeholder="Para calcular margen" oninput="fmPreview()"></label>
       <label>Costo Cableado $<input type="number" min="0" step="1000" id="fm_costoCableado" placeholder="Para calcular margen" oninput="fmPreview()"></label>
       <label>Materiales utilizados en la instalación $<input type="number" min="0" step="1000" id="fm_materiales" placeholder="0" oninput="fmPreview()"></label>
+      <label class="fm-terceros-check"><span style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink);font-size:13px"><input type="checkbox" id="fm_hayTerceros" onchange="fmTercerosToggle();fmPreview()" style="width:18px;height:18px;margin:0;cursor:pointer"> ¿Hay trabajos por terceros?</span></label>
+      <label id="fm_tercerosWrap" style="display:none">Monto gastos de terceros $<input type="number" min="0" step="1000" id="fm_terceros" placeholder="Ej: 350000" oninput="fmPreview()"></label>
     </div>
     <div id="fmCalc" class="fm-calc"></div>
     <div class="modal-foot">
@@ -728,18 +731,24 @@ function openFin(id){
   document.getElementById('fmSub').innerHTML='🆔 '+esc(pidText(p))+' &nbsp;·&nbsp; 👷 '+esc(p.jefe||'—')+' &nbsp;·&nbsp; '+computeFin(p).nTec+' téc'+(nJefe?' + 1 jefe':'')+' &nbsp;·&nbsp; '+(computeFin(p).diasReales!=null?computeFin(p).diasReales+' días de ejecución':'días de ejec. s/i')+' &nbsp;·&nbsp; 💲 téc '+money(window.FIN_TARIFA_TECNICO||0)+'/día · jefe '+money(window.FIN_TARIFA_JEFE_CUADRILLA||0)+'/día';
   const g=(k,f)=>document.getElementById(k).value=(p[f]!=null&&p[f]!==''?p[f]:'');
   g('fm_diasPres','fin_diasPres');g('fm_materiales','fin_materiales');g('fm_costoHH','fin_costoHH');g('fm_costoCableado','fin_costoCableado');
+  document.getElementById('fm_hayTerceros').checked=!!p.fin_hayTerceros; g('fm_terceros','fin_terceros'); fmTercerosToggle();
   const _c=computeFin(p);
   document.getElementById('fm_diasReales').value=(_c.diasReales!=null?(_c.diasReales+' días'):'sin dato');
   document.getElementById('fm_diasDetalle').textContent=_c.diasDetalle||'';
   fmPreview();
   document.getElementById('finModal').style.display='flex';
 }
+function fmTercerosToggle(){
+  const on=document.getElementById('fm_hayTerceros').checked;
+  document.getElementById('fm_tercerosWrap').style.display=on?'flex':'none';
+  if(on) setTimeout(()=>document.getElementById('fm_terceros').focus(),30);
+}
 function closeFin(){document.getElementById('finModal').style.display='none';FIN_ID=null;}
 function fmVal(id){return +document.getElementById(id).value||0;}
 function fmValStr(id){const v=document.getElementById(id).value.trim();return v===''?'':+v;}
 function fmPreview(){
   const p=PROY.find(x=>x.id===FIN_ID)||{};
-  const merged=Object.assign({},p,{fin_diasPres:fmVal('fm_diasPres'),fin_materiales:fmVal('fm_materiales'),fin_costoHH:fmVal('fm_costoHH'),fin_costoCableado:fmVal('fm_costoCableado')});
+  const merged=Object.assign({},p,{fin_diasPres:fmVal('fm_diasPres'),fin_materiales:fmVal('fm_materiales'),fin_costoHH:fmVal('fm_costoHH'),fin_costoCableado:fmVal('fm_costoCableado'),fin_hayTerceros:document.getElementById('fm_hayTerceros').checked,fin_terceros:document.getElementById('fm_hayTerceros').checked?fmVal('fm_terceros'):0});
   const c=computeFin(merged);
   const moCol=c.desvioMO<0?'var(--nc)':'var(--green)';
   const dCol=c.desvioPres==null?'var(--muted)':(c.desvioPres>0?'var(--nc)':'var(--green)');
@@ -750,6 +759,7 @@ function fmPreview(){
     <div class="fm-row"><span>Mano de obra: presupuestado − real</span><b style="color:${moCol}">${(c.desvioMO>=0?'+':'')+money(c.desvioMO)}</b></div>
     <div class="fm-row"><span>Días ejecución vs presupuestados</span><b style="color:${dCol}">${c.diasReales!=null?c.diasReales:'—'} / ${c.diasPres||'—'} ${c.desvioPres!=null?'('+(c.desvioPres>0?'+':'')+c.desvioPres+'d)':''}</b></div>
     <div class="fm-row"><span>Materiales utilizados en la instalación</span><b>${money(c.materiales)}</b></div>
+    ${c.hayTerceros?`<div class="fm-row"><span>Trabajos por terceros</span><b>${money(c.terceros)}</b></div>`:''}
     <div class="fm-row fm-tot"><span>COSTO TOTAL</span><b>${money(c.costoTotal)}</b></div>
     <div class="fm-row"><span>Costo HH e Instalaciones + Cableado (venta)</span><b>${money(c.venta)}</b></div>
     ${c.devolucion||c.devolucionDetalle.length?`<div class="fm-row" style="display:block"><details><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;list-style:none"><span>↩️ Equipos devueltos — valor recuperado <small>(${c.devolucionDetalle.length} equipo(s) · ver detalle ▾)</small></span><b style="color:var(--green)">+${money(c.devolucion)}</b></summary>
@@ -758,7 +768,7 @@ function fmPreview(){
 }
 async function saveFin(){
   if(!FIN_ID){closeFin();return;}
-  const data={fin_diasPres:fmVal('fm_diasPres'),fin_materiales:fmVal('fm_materiales'),fin_costoHH:fmVal('fm_costoHH'),fin_costoCableado:fmVal('fm_costoCableado')};
+  const data={fin_diasPres:fmVal('fm_diasPres'),fin_materiales:fmVal('fm_materiales'),fin_costoHH:fmVal('fm_costoHH'),fin_costoCableado:fmVal('fm_costoCableado'),fin_hayTerceros:document.getElementById('fm_hayTerceros').checked,fin_terceros:document.getElementById('fm_hayTerceros').checked?fmVal('fm_terceros'):0};
   const btn=document.getElementById('fmSave');const old=btn.textContent;btn.textContent='Guardando…';btn.disabled=true;
   try{ if(!window.SafecardSaveFin)throw new Error('conexión no lista, reintenta en unos segundos'); await window.SafecardSaveFin(FIN_ID,data); closeFin(); }
   catch(e){ alert('No se pudo guardar: '+(e.message||e)); }
@@ -1590,13 +1600,15 @@ function renderExec(activos){
 function diasRealesFijos(p){
   if(p.diasHabiles!=null){
     const fd=+p.diasFinde||0, ne=+p.diasNoEfectivosLV||0;
+    if((+p.diasHabiles||0)<0) return {total:null, detalle:'⚠️ Revisar fechas de inicio y cierre en Seguimiento'};
     return {total:(+p.diasHabiles||0)+fd, detalle:(+p.diasHabiles||0)+' hábiles (L–V)'+(fd?(' + '+fd+' fin de semana'):'')+(ne?(' · '+ne+' no efectivo(s) descontado(s)'):'')};
   }
   if(p.inicio&&p.fechaCierre&&p.fechaCierre>=p.inicio){   // proyectos sincronizados antes de este cambio
     let n=0; for(let d=new Date(p.inicio+'T12:00'); d<=new Date(p.fechaCierre+'T12:00'); d.setDate(d.getDate()+1)){const w=d.getDay(); if(w!==0&&w!==6)n++;}
     return {total:n, detalle:n+' hábiles (L–V), según fechas de inicio y cierre'};
   }
-  return {total:(p.diasReales!=null)?+p.diasReales:null, detalle:''};
+  if(p.inicio&&p.fechaCierre&&p.fechaCierre<p.inicio) return {total:null, detalle:'⚠️ Revisar fechas en Seguimiento: el cierre ('+p.fechaCierre+') es anterior al inicio ('+p.inicio+')'};
+  return {total:(p.diasReales!=null&&+p.diasReales>=0)?+p.diasReales:null, detalle:''};
 }
 function computeFin(p){
   const tarifaTec=+window.FIN_TARIFA_TECNICO||0, tarifaJefe=+window.FIN_TARIFA_JEFE_CUADRILLA||0;
@@ -1612,14 +1624,15 @@ function computeFin(p){
   const diasHombre=diasBase*nPersonas;
   const moReal=tarifaTec*diasBase*nTec + tarifaJefe*diasBase*nJefe;
   const dhPres=diasPres*nPersonas, moPres=tarifaTec*diasPres*nTec + tarifaJefe*diasPres*nJefe;
-  const costoTotal=moReal+materiales;
+  const terceros=p.fin_hayTerceros?(+p.fin_terceros||0):0;
+  const costoTotal=moReal+materiales+terceros;
   // Valor recuperado por equipos devueltos (columna E de la planilla de valores): se suma al margen
   const devolucion=+p.devolucionTotal||0, devolucionDetalle=Array.isArray(p.devolucionDetalle)?p.devolucionDetalle:[];
   const margen=venta?(venta-costoTotal+devolucion):null, margenPct=venta?Math.round((venta-costoTotal+devolucion)/venta*100):null;
   const desvioPres=(diasReales!=null&&diasPres)?(diasReales-diasPres):null;
   const desvioMO=moPres-moReal; // presupuestado menos real
-  const hasData=materiales>0||venta>0||diasPres>0;
-  return{tarifaTec,tarifaJefe,diasPres,materiales,costoHH,costoCableado,venta,diasHombre,nTec,nJefe,nPersonas,diasReales,diasRealesCalc,diasRealesEdit,diasDetalle,devolucion,devolucionDetalle,moReal,dhPres,moPres,costoTotal,margen,margenPct,desvioPres,desvioMO,hasData};
+  const hasData=materiales>0||venta>0||diasPres>0||terceros>0;
+  return{tarifaTec,tarifaJefe,diasPres,materiales,costoHH,costoCableado,venta,diasHombre,nTec,nJefe,nPersonas,diasReales,diasRealesCalc,diasRealesEdit,diasDetalle,terceros,hayTerceros:!!p.fin_hayTerceros,devolucion,devolucionDetalle,moReal,dhPres,moPres,costoTotal,margen,margenPct,desvioPres,desvioMO,hasData};
 }
 function renderFin(fin){
   document.getElementById('finEmpty').style.display=fin.length?'none':'block';
@@ -1679,6 +1692,7 @@ function renderFin(fin){
         <button class="btn-fin" onclick="openFin('${esc(p.id)}')">💰 Ingresar / editar costos</button>
         <button class="delbtn" title="Eliminar del panel" onclick="delProy('${esc(p.id)}','${esc((p.nombre||'').replace(/'/g,''))}')">🗑</button>
       </div>
+      ${c.terceros?`<div class="small" style="margin-top:8px;color:var(--ink);font-weight:700">🔧 Trabajos por terceros: ${money(c.terceros)} (incluido en el costo total)</div>`:''}
       ${c.devolucion?`<div class="small" style="margin-top:8px;color:var(--green);font-weight:700">↩️ Devoluciones: +${money(c.devolucion)} sumado al margen (${c.devolucionDetalle.length} equipo(s))</div>`:''}
       <div class="foot"><span>📦 ${p.equiposTotal||0} equipos</span><span>${c.diasReales!=null?c.diasReales+'d reales':''}</span></div>
     </div>`;
